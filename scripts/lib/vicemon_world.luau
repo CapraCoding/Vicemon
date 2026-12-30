@@ -2,6 +2,7 @@
 -- Vicemon: game calls. Everything here must run inside a tick. Calls that could take
 -- the game down log a "step:" line first (once each).
 local WorldNav = require("world_nav")
+local NpcDirector = require("npc_director")
 local World = {}
 local call = vise.native.call
 
@@ -71,9 +72,13 @@ end
 function World.calm(h)
     pcall(call, "PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", h, true)
 end
-function World.stay(h)
+function World.stay(h, ms: number?)
     World.step("an animal waits")
-    pcall(call, "TASK::TASK_STAND_STILL", "h,i32->", h, -1)
+    pcall(call, "TASK::TASK_STAND_STILL", "h,i32->", h, ms or -1)
+end
+-- back to what the game had it do
+function World.free(h)
+    pcall(call, "TASK::CLEAR_PED_TASKS", "h,b->", h, true)
 end
 function World.light(x: number, y: number, z: number, c: any, range: number, power: number)
     World.step("coloured light")
@@ -266,6 +271,61 @@ function World.block(battle: boolean)
     if battle then
         for _, h in ALL do pcall(call, "PAD::DISABLE_CONTROL_ACTION", "i32,u32,b->", 0, h, true) end
     end
+end
+
+---------------------------------------------------------------------------
+-- Health, and wild ones that answer when they are hurt
+---------------------------------------------------------------------------
+function World.health(h): number?
+    local ok, n = pcall(call, "ENTITY::GET_ENTITY_HEALTH", "h->i32", h)
+    return if ok and type(n) == "number" then n else nil
+end
+function World.max_health(h): number
+    local ok, n = pcall(call, "ENTITY::GET_ENTITY_MAX_HEALTH", "h,b->i32", h, false)
+    return if ok and type(n) == "number" and n > 0 then n else 200
+end
+function World.set_health(h, n: number)
+    local none = "0x0000000000000000"
+    pcall(call, "ENTITY::SET_ENTITY_HEALTH", "h,i32,u64,u64,b,b->", h, math.max(0, math.floor(n)), none, none, false, false)
+end
+-- So much health that one bullet doesn't end it: what a hit takes is counted by us. Returns what it has now.
+function World.cushion(h, usual: number): number
+    World.step("health of a wild one")
+    pcall(call, "PED::SET_PED_CONFIG_FLAG", "h,i32,b->", h, 209, true) -- no critical hits
+    pcall(call, "ENTITY::SET_ENTITY_MAX_HEALTH", "h,i32->", h, math.floor(usual * 25))
+    World.set_health(h, usual * 25)
+    return math.max(1, World.health(h) or usual)
+end
+function World.wander(h, x: number, y: number, z: number)
+    pcall(call, "TASK::TASK_WANDER_IN_AREA", "h,v3,f32,f32,f32,b->", h, x, y, z, 14.0, 3.0, 6.0, false)
+end
+function World.attack(h, target)
+    World.step("a wild one attacks")
+    -- GTA VI's numbers: always fights, faces armed people, doesn't run from a fight
+    for _, id in { 7, 23, 43 } do pcall(call, "PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", h, id, true) end
+    NpcDirector.set_combat_target(h, target)
+end
+function World.chase(h, target)
+    World.step("a wild one runs at you")
+    pcall(call, "TASK::TASK_GO_TO_ENTITY", "h,h,i32,f32,f32->", h, target, -1, 1.2, 3.0)
+end
+function World.flee(h, from)
+    World.step("a wild one runs away")
+    NpcDirector.set_flee_from_player(h, from)
+end
+-- A bite. Never the one that kills.
+function World.bite(me, by, share: number)
+    local hp, max = World.health(me), World.max_health(me)
+    if not hp then return end
+    local n = math.min(max * share, hp - max * 0.1)
+    if n < 1 then return end
+    World.step("a wild one bites")
+    pcall(call, "PED::APPLY_DAMAGE_TO_PED", "h,i32,i32,h,b,u32->", me, math.floor(n), 0, by, false, 0x5595784F)
+end
+
+-- the camera stays still while the right stick points at the wheel (look left/right, look up/down)
+function World.block_look()
+    for _, h in { 0xA987235F, 0xD2047988 } do pcall(call, "PAD::DISABLE_CONTROL_ACTION", "i32,u32,b->", 0, h, true) end
 end
 
 World.dist2d, World.dist3d, World.heading = WorldNav.dist2d, WorldNav.dist3d, WorldNav.heading_between

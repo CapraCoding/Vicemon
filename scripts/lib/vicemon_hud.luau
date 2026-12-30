@@ -27,18 +27,37 @@ local function picture(file: any, x: number, y: number, size: number, c: any)
         Draw.shape("circle", x + size * 0.3, y + size * 0.3, size * 0.4, size * 0.4, c)
     end
 end
--- the jar while it tries to hold a creature: its light goes round behind the glass. t: seconds
-local function jar(x: number, y: number, h: number, c: any, t: number)
-    local w = h * 2 / 3
-    local mx, my = x + w / 2, y + h * 0.6
-    for i = 0, 4 do
-        local a, r = t * 7 - i * 0.55, 1 - i * 0.14
-        local s = h * 0.5 * r
-        Draw.shape("soft", mx + math.cos(a) * w * 0.17 - s / 2, my + math.sin(a * 1.3) * h * 0.14 - s / 2, s, s, { c[1], c[2], c[3], 0.75 * r })
+-- the jar that tries to hold a creature: the creature as motes of light, the light turning
+-- behind the glass, a flash when it closes or opens
+local function capture(c: any)
+    local w = Draw.width()
+    local col = c.color
+    for _, m in c.motes do
+        local s = m.size * 170
+        Draw.shape("soft", m.at[1] * w - s / 2, m.at[2] * 1080 - s / 2, s, s, { col[1], col[2], col[3], 0.85 * m.alpha })
+        Draw.shape("soft", m.at[1] * w - s / 6, m.at[2] * 1080 - s / 6, s / 3, s / 3, { 255, 255, 255, 0.8 * m.alpha })
     end
-    Draw.shape("soft", mx - h * 0.09, my - h * 0.09, h * 0.18, h * 0.18, { 255, 255, 255, 0.55 + 0.35 * math.sin(t * 9) })
-    local p = Draw.picture("vicemon_ui/jar.png")
-    if p then Draw.image(p, x, y, w, h) else Draw.frame(x, y, w, h, 3, PAPER) end
+    if not c.u then return end
+    local x, y, h = c.u * w, c.v * 1080, math.max(26, c.size * 1080)
+    if c.full then
+        local speed = if c.still then 1.6 else 7
+        for i = 0, 4 do
+            local a, r = c.t * speed - i * 0.55, 1 - i * 0.14
+            local s = h * 0.55 * r
+            Draw.shape("soft", x + math.cos(a) * h * 0.13 - s / 2, y + math.sin(a * 1.3) * h * 0.16 - s / 2, s, s, { col[1], col[2], col[3], 0.7 * r })
+        end
+        Draw.shape("soft", x - h * 0.1, y - h * 0.1, h * 0.2, h * 0.2, { 255, 255, 255, 0.5 + 0.3 * math.sin(c.t * 9) })
+    end
+    if c.drawn then
+        -- the game made no jar: ours, at its place
+        local p = Draw.picture("vicemon_ui/jar.png")
+        if p then Draw.image(p, x - h / 3, y - h * 0.6, h * 2 / 3, h) else Draw.frame(x - h / 3, y - h / 2, h * 2 / 3, h, 3, PAPER) end
+    end
+    if c.flash and c.flash < 1 then
+        local s, a = h * (1.2 + c.flash * 3), 1 - c.flash
+        Draw.shape("soft", x - s / 2, y - s / 2, s, s, { col[1], col[2], col[3], 0.8 * a })
+        Draw.shape("soft", x - s / 4, y - s / 4, s / 2, s / 2, { 255, 255, 255, 0.9 * a })
+    end
 end
 local function bar(x: number, y: number, w: number, h: number, share: number, right: boolean?)
     share = math.clamp(share, 0, 1)
@@ -102,6 +121,39 @@ function Hud.hand(dt: number, s: any, tags: { any })
     Draw.end_frame()
 end
 
+-- The wheel of creatures: portraits in a ring, the one pointed at in the middle.
+-- s: { items = { { image, color, share, on, now, dim } }, center = { name, line, share, note }, hint, page }
+function Hud.wheel(dt: number, s: any)
+    if begin(dt) then
+        local cx, cy, ring = Draw.width() / 2, 540, 268
+        local disc = Draw.picture("vicemon_ui/wheel.png")
+        if disc then Draw.image(disc, cx - 370, cy - 370, 740, 740) else Draw.shape("circle", cx - 370, cy - 370, 740, 740, { 0, 0, 0, 0.6 }) end
+        for i, p in s.items do
+            local a = (i - 1) / #s.items * math.pi * 2
+            local size = if p.on then 136 else 108
+            local x, y = cx + math.sin(a) * ring - size / 2, cy - math.cos(a) * ring - size / 2
+            if p.on then Draw.rect(x - 5, y - 5, size + 10, size + 22, PAPER) elseif p.now then Draw.rect(x - 3, y - 3, size + 6, size + 20, SOFT) end
+            picture(p.image, x, y, size, p.color)
+            if p.dim then Draw.rect(x, y, size, size, { 0, 0, 0, 0.6 }) end
+            Draw.rect(x, y + size, size, 14, BLACK)
+            bar(x + 5, y + size + 4, size - 10, 6, p.share)
+        end
+        local c = s.center
+        if c then
+            Draw.text(c.name, cx, cy - 54, { size = 32, face = "bold", align = "center", color = PAPER, max_width = 290 })
+            Draw.text(c.line, cx, cy - 10, { size = 19, align = "center", color = SOFT, max_width = 290 })
+            bar(cx - 100, cy + 26, 200, 6, c.share)
+            Draw.text(if c.note ~= "" then c.note else s.hint, cx, cy + 48, { size = 17, align = "center", color = if c.note ~= "" then LOW else SOFT, max_width = 290 })
+        end
+        if s.page ~= "" then
+            local tw = Draw.text(s.page, 0, 0, { size = 19, face = "bold", measure = true })
+            Draw.rect(cx - tw / 2 - 18, 932, tw + 36, 42, PANEL)
+            Draw.text(s.page, cx, 941, { size = 19, face = "bold", align = "center", color = PAPER })
+        end
+    end
+    Draw.end_frame()
+end
+
 local seen: { [string]: number } = {}
 function Hud.reset() seen = {} end
 -- one fighter, at a top corner of the screen
@@ -123,10 +175,11 @@ local function corner(right: boolean, s: any, dt: number)
     bar(math.min(near, far), y + 74, math.abs(far - near), 8, shown, right)
 end
 
--- s: { mine, foe, title, message, rows = { { label, right, color } }, pick, jar = seconds, tags = { { at, name, color } } }
+-- s: { mine, foe, title, message, rows = { { label, right, color } }, pick, cap, tags = { { at, name, color } } }
 function Hud.battle(dt: number, s: any)
     if begin(dt) then
         local w = Draw.width()
+        if s.cap then capture(s.cap) end
         -- a name over each animal: the small ones get lost in the grass
         for _, t in s.tags do
             local x, y = t.at[1] * w, t.at[2] * 1080
@@ -141,7 +194,6 @@ function Hud.battle(dt: number, s: any)
             Draw.rect(w / 2 - tw / 2 - 22, 942, tw + 44, 50, PANEL)
             Draw.text(s.message, w / 2, 950, { size = 28, align = "center", color = PAPER })
         end
-        if s.jar then jar(w / 2 - 70, 706, 210, s.foe.color, s.jar) end
         if s.rows then
             local n, rh, x = #s.rows, 46, w - 520 -- on the right: the minimap is on the left
             local y = 1020 - n * rh

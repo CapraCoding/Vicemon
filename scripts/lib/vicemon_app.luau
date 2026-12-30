@@ -393,7 +393,7 @@ local function draw_card(e: any)
                 text(if m.power > 0 then tostring(m.power) else m.effect or "-", W - M - 74, my + 11, if m.power > 0 then 19 else 15, COL.ink, { align = "right", max = 130 })
             end
         else
-            button(host.tr(if e.all_map then "a_all_map" elseif e.marked then "a_unmark" else "a_mark"), not e.all_map)
+            button(host.tr(if e.all_map then "a_all_map" elseif e.marked then "a_unmark" elseif e.seen == 0 then "a_no_spot" elseif e.seen then "a_mark_seen" else "a_mark"), not e.all_map and e.seen ~= 0)
         end
         return
     end

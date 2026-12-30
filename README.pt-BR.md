@@ -19,9 +19,9 @@ Qualquer ajuda ou colaboração é bem-vinda: erros, ideias, traduções, criatu
 |:---:|:---:|
 | ![Batalha](images/battle.jpg) | ![Menu da batalha](images/battle-menu.jpg) |
 
-| Nome, nível e vida no mundo | Mira |
-|:---:|:---:|
-| ![Um Trovorn selvagem](images/tags.jpg) | ![Mira](images/aim.jpg) |
+| Roda de criaturas | Nome, nível e vida no mundo | Mira |
+|:---:|:---:|:---:|
+| ![Roda de criaturas](images/wheel.jpg) | ![Um Trovorn selvagem](images/tags.jpg) | ![Mira](images/aim.jpg) |
 
 ![Todas as páginas do app Vicemon (prévia da interface)](images/app.png)
 
@@ -43,7 +43,8 @@ Para atualizar, copie a pasta `scripts` nova por cima, mas mantenha o seu `vicem
 | Mirar e arremessar: segure para ver o arco, solte para arremessar | X / Quadrado | X |
 | Mirar como na granada: segure para ver o arco e ataque para arremessar | LT/L2 + RT/R2 | Botão direito + esquerdo do mouse |
 | Chamar de volta, com o animal no chão | RT/R2 (ou X / Quadrado) | Botão esquerdo do mouse (ou X) |
-| Trocar de criatura | setas esquerda e direita | setas esquerda e direita |
+| Próxima criatura ou a anterior | setas esquerda e direita | setas esquerda e direita |
+| Roda de criaturas | segure a seta esquerda ou direita, aponte com o analógico direito e solte (LT / RT: página) | segure a seta esquerda ou direita, aponte com W A S D e solte (Q / E: página) |
 | Menu da batalha | setas, A / X (PlayStation) e B / Círculo | setas, Enter e Backspace |
 | Mostrar as coordenadas de onde você está | | F7, com o frasco na mão |
 
@@ -51,6 +52,8 @@ Para atualizar, copie a pasta `scripts` nova por cima, mas mantenha o seu `vicem
 - Acertou um animal: começa a batalha. Acertou o mapa ou uma pessoa: a criatura fica no chão.
 - Neon vence Mangue, Mangue vence Tempestade, Tempestade vence Neon.
 - Quanto menos vida a criatura selvagem tem, maior a chance do "Jogar frasco vazio".
+- Fora da batalha, tiro, soco e carro tiram a vida da criatura selvagem. Com menos vida fica mais fácil capturar. Se a vida acabar, ela morre e não dá mais para capturar.
+- As criaturas selvagens são os animais do próprio jogo, e reagem como o jogo manda.
 - Animais de missões e de outros mods (os do Paws & Found, por exemplo) não entram em batalha.
 
 ## App no celular
@@ -58,7 +61,7 @@ Para atualizar, copie a pasta `scripts` nova por cima, mas mantenha o seu `vicem
 Na tela inicial do celular, aperte para baixo na última fileira: o Vicemon aparece na página seguinte. Para voltar, aperte para cima na primeira fileira. Com o celular aberto, o mesmo comando do frasco (LB/L1 + seta para baixo, ou K) abre o app direto.
 
 - **Coleção:** suas criaturas, com vida, experiência, atributos e golpes. Escolha qual vai no frasco.
-- **Diário:** todas as criaturas dos JSON. As que você já enfrentou mostram onde e quando aparecem, e o botão marca no mapa a região mais próxima de você (aperte de novo para tirar).
+- **Diário:** todas as criaturas dos JSON. Ele lembra onde você viu cada uma, e o botão marca no mapa o lugar mais próximo (aperte de novo para tirar).
 - **Tipos:** vantagens, fraquezas e todos os golpes de cada tipo, com força e precisão. Inclui os golpes do seu JSON.
 - **Ajustes:** liga e desliga o nome, o nível e a vida em cima das suas criaturas e das selvagens.
 
@@ -122,12 +125,17 @@ O mod lê os dois quando o jogo abre. Se o mesmo `id` estiver nos dois, vale o s
 | `spawn.regions` | Lista de regiões, ou `["any"]` para o mapa todo. |
 | `spawn.time` | `any`, `day` (6h às 20h) ou `night`. |
 | `spawn.chance` | Peso no sorteio: 20 aparece o dobro de 10. Com 0, não aparece sozinha. |
+| `when_hurt` | Opcional. `fight` (ataca você) ou `flee` (foge) quando é ferida fora da batalha. Sem isso, o tipo de animal decide. |
 | `matches` | Opcional. Começo do nome de outros animais do jogo que viram esta criatura quando você acerta neles, como `["crb_duck_"]`. |
 | `evolves_to`, `evolves_at` | Opcional. `id` da criatura em que se transforma, e o nível. |
 
 ### Golpes
 
 `power` de 0 a 200, `accuracy` de 1 a 100. Opcional: `effect` (`heal`, `attack_up`, `defense_up`, `attack_down`, `defense_down`) com `amount` em %.
+
+### Criaturas criadas pelo mod
+
+Estão desligadas por enquanto: as selvagens são os animais do próprio jogo, com o movimento deles. Para ligar, ponha `"settings": [{ "id": "main", "create_wild": true }]` no `vicemon_custom.json`. Só assim valem as regiões, `spawn.time`, `spawn.chance` e `when_hurt`. O nível mínimo e o máximo valem sempre.
 
 ### Regiões que já existem
 

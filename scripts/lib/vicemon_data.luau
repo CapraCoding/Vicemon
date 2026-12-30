@@ -67,6 +67,10 @@ function READ.creatures(c)
     s.level_max = math.floor(math.max(s.level_min, number(s.level_max, s.level_min + 3, 1, 100)))
     if type(s.regions) ~= "table" then s.regions = { s.regions or "any" } end
     if type(c.matches) ~= "table" then c.matches = {} end
+    if c.when_hurt ~= nil and c.when_hurt ~= "fight" and c.when_hurt ~= "flee" then
+        problem("creature " .. c.id .. ": when_hurt is \"fight\" or \"flee\"")
+        c.when_hurt = nil
+    end
     if not Data.by_id[c.id] then
         table.insert(Data.creatures, c)
     else
@@ -157,6 +161,24 @@ function Data.small(h: string): boolean
     local n = animal_name(string.lower(h)) or ""
     for _, p in BIG_BIRDS do if string.sub(n, 1, #p) == p then return false end end
     for _, p in SMALL do if string.sub(n, 1, #p) == p then return true end end
+    return false
+end
+
+-- Animals so long that they do not fit in the usual picture.
+local BIG = { "crr_alligator", "crr_crocodile", "crr_caiman", "crm_bear", "crm_cattle", "crm_horse", "crm_manatee", "crm_dolphin", "crm_whale", "crm_tiger", "crm_deer" }
+-- About half the length of an animal, in metres.
+function Data.half(h: string): number
+    local n = animal_name(string.lower(h)) or ""
+    for _, p in BIG do if string.sub(n, 1, #p) == p then return if p == "crr_alligator" or p == "crr_crocodile" then 2.2 else 1.6 end end
+    return if Data.small(h) then 0.4 else 0.6
+end
+
+-- Does it turn on you when you hurt it, or run? The JSON decides; else the kind of animal.
+local FIERCE = { "crr_alligator", "crr_crocodile", "crr_caiman", "crr_snake", "crr_monitor", "crm_bear", "crm_boar", "crm_bobcat", "crm_panther", "crm_tiger", "crm_coyote", "crm_dog" }
+function Data.fights(c, h: string): boolean
+    if c.when_hurt then return c.when_hurt == "fight" end
+    local n = animal_name(string.lower(h)) or ""
+    for _, p in FIERCE do if string.sub(n, 1, #p) == p then return true end end
     return false
 end
 

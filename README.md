@@ -15,16 +15,19 @@ If you enjoy Vicemon, you can buy me a coffee to support my work. It is optional
 
 **Vicemon (beta): find, catch and battle creatures across Leonida.**
 
-Vicemon is a free, original creature game that runs inside GTA VI. Wild creatures roam the map in the shape of the game's own animals. You carry yours in the Lume Jar: aim, throw, and it comes out where the jar lands. Hit an animal and a turn-based battle starts, with the world slowed almost to a stop around you.
+Vicemon is a free, original creature game that runs inside GTA VI. The animals that already live in Leonida are the wild creatures: each one has a name, a type, a level and health. You carry yours in the Lume Jar: aim, throw, and it comes out where the jar lands. Hit an animal and a turn-based battle starts, with the world slowed almost to a stop around you.
 
 ### Features
 
 - **The Lume Jar.** Hold the throw button to see the arc and where the jar will land. The arc turns green and names the creature when you are about to hit one. Attack to call yours back.
 - **Turn-based battles.** Up to four moves per creature, four types (Neon, Storm, Mangrove and Wild), accuracy, boosts, experience and levels.
-- **Catching.** Weaken a wild creature and throw an empty jar. The chance is shown before you try.
-- **Phone app.** A collection with health, stats and moves, a diary of every creature, and a guide to the types with their moves, strengths and weaknesses. Once you have met a creature, the diary can mark its nearest region on your map. Settings turn the name, level and health shown over creatures on or off.
+- **Creature wheel.** Hold left or right with the jar in hand, point at a portrait and let go. A quick press still goes to the next one.
+- **Catching.** Weaken a wild creature and throw an empty jar. The chance is shown before you try. The creature turns into light and is drawn into the glass, then it stays or breaks free.
+- **The wild answers back.** Shots, punches and cars take from a wild creature's health before the battle, which makes it easier to catch. The animals react the way they always do in the game. If one dies, the catch is lost.
+- **Info in the world.** Name, level and health show over your creatures and the animals near you.
+- **Phone app.** A collection with health, stats and moves, a diary of every creature, and a guide to the types with their moves, strengths and weaknesses. The diary remembers where you saw each creature and can mark the nearest place on your map. Settings turn the name, level and health shown over creatures on or off.
 - **Six original creatures** to start: Glimbo, Velumbra, Trovorn, Galerion, Lodrake and Cocorra.
-- **Make your own.** Creatures, moves and spawn regions are plain JSON. Pick an animal that is already in the game, add a picture, set the stats, the moves, the region and how hard it is to catch. The mod reads the file when the game starts.
+- **Make your own.** Creatures and moves are plain JSON. Pick an animal that is already in the game, add a picture, set the stats, the moves and how hard it is to catch. The mod reads the file when the game starts.
 - **English and Portuguese**, following the language of your game.
 - **Story-safe.** The jar goes away during missions. Animals that belong to missions or to other mods can't be battled.
 
@@ -48,17 +51,13 @@ Vicemon is free and always will be. It is a fan-made mod, not affiliated with or
 |:---:|:---:|
 | ![Battle](images/battle.jpg) | ![Choose a move](images/battle-menu.jpg) |
 
-| Name, level and health in the world | Aim |
-|:---:|:---:|
-| ![A wild Trovorn](images/tags.jpg) | ![Aim](images/aim.jpg) |
+| Creature wheel | Name, level and health in the world | Aim |
+|:---:|:---:|:---:|
+| ![Creature wheel](images/wheel.jpg) | ![A wild Trovorn](images/tags.jpg) | ![Aim](images/aim.jpg) |
 
 ### The app
 
 ![Every page of the Vicemon app](images/app.png)
-
-| Collection | Diary |
-|:---:|:---:|
-| ![Collection](images/app-collection.png) | ![Diary](images/app-diary.png) |
 
 ## Installation and controls
 
@@ -88,7 +87,8 @@ Vicemon is free and always will be. It is a fan-made mod, not affiliated with or
 | Aim, then let go to throw | Hold X / Square | Hold X |
 | Aim, then attack to throw | LT / L2, then RT / R2 | Right click, then left click |
 | Call your creature back | RT / R2 | Left click |
-| Change creature | D-pad left / right | Left / right arrows |
+| Next or previous creature | D-pad left / right | Left / right arrows |
+| Creature wheel | Hold D-pad left / right, point with the right stick, let go (LT / RT: page) | Hold left / right arrow, point with W A S D, let go (Q / E: page) |
 
 The app is on the phone's home screen. With many apps installed, press down on the bottom row to reach the next page. K, or LB / L1 + D-pad down, also opens it while the phone is out.
 
@@ -130,7 +130,9 @@ A full example for `vicemon_custom.json`:
 }
 ```
 
-`model` is the name of an animal the game already has (the list is in `scripts/lib/vicemon_animals.luau`). `image` is a square PNG in `scripts/vicemon_ui`. `type` is `neon`, `storm`, `mangrove` or `wild`. `capture_difficulty` goes from 1 (easy) to 10. With the jar in hand, F7 shows the x and y of where you stand, for your own regions. A mistake in one creature leaves only that creature out; `vise.log` says why.
+`model` is the name of an animal the game already has (the list is in `scripts/lib/vicemon_animals.luau`). `image` is a square PNG in `scripts/vicemon_ui`. `type` is `neon`, `storm`, `mangrove` or `wild`. `capture_difficulty` goes from 1 (easy) to 10. `matches` is a list of name starts, like `["crb_duck_"]`: every animal whose name starts that way becomes this creature. With the jar in hand, F7 shows the x and y of where you stand, for your own regions. A mistake in one creature leaves only that creature out; `vise.log` says why.
+
+**Wild creatures made by the mod** are off for now, so that every wild one is an animal of the game with its own movement. To turn them on, add `"settings": [{ "id": "main", "create_wild": true }]` to `vicemon_custom.json`. Only then do `regions`, `time` and `chance` count, and `when_hurt` (`fight` or `flee`) decides what they do when you hurt them.
 
 ## Contributing
 
