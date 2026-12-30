@@ -63,8 +63,28 @@ function Hud.arc(a: any)
 end
 
 -- s: { name, line, image, color, share, hint1, hint2, note }
-function Hud.hand(dt: number, s: any)
+-- tags: { { at, name, level, share, near } }: name, level and health over the ones out in the world
+local function world_tags(tags: { any })
+    for _, t in tags do
+        local size = if t.near then 18 else 15
+        local name_w = Draw.text(t.name, 0, 0, { size = size, face = "bold", measure = true })
+        local level_w = Draw.text(t.level, 0, 0, { size = size - 2, measure = true })
+        local w = math.max(name_w + level_w + 8, if t.near then 96 else 76)
+        local x, y = t.at[1] * Draw.width() - w / 2, t.at[2] * 1080 - size - 24
+        Draw.rect(x - 8, y - 5, w + 16, size + 21, PANEL)
+        Draw.text(t.name, x, y, { size = size, face = "bold", color = PAPER })
+        Draw.text(t.level, x + w, y + 1, { size = size - 2, align = "right", color = SOFT })
+        bar(x, y + size + 6, w, 4, t.share)
+    end
+end
+
+-- s: nil while the jar is put away
+function Hud.hand(dt: number, s: any, tags: { any })
+    if not s and #tags == 0 then return end
     if begin(dt) then
+        world_tags(tags)
+    end
+    if s and (Draw.backend() == "game" or Hud.test) then
         local x, y = Draw.width() - 440, 846
         Draw.rect(x, y, 380, 92, PANEL)
         picture(s.image, x, y, 92, s.color)
@@ -103,10 +123,16 @@ local function corner(right: boolean, s: any, dt: number)
     bar(math.min(near, far), y + 74, math.abs(far - near), 8, shown, right)
 end
 
--- s: { mine, foe, title, message, rows = { { label, right, color } }, pick, jar = seconds }
+-- s: { mine, foe, title, message, rows = { { label, right, color } }, pick, jar = seconds, tags = { { at, name, color } } }
 function Hud.battle(dt: number, s: any)
     if begin(dt) then
         local w = Draw.width()
+        -- a name over each animal: the small ones get lost in the grass
+        for _, t in s.tags do
+            local x, y = t.at[1] * w, t.at[2] * 1080
+            Draw.text(t.name, x, y - 44, { size = 20, face = "bold", align = "center", color = PAPER })
+            Draw.shape("tri_down", x - 9, y - 18, 18, 18, t.color)
+        end
         corner(false, s.mine, dt)
         corner(true, s.foe, dt)
         if s.message ~= "" then

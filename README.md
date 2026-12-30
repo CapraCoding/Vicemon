@@ -6,6 +6,13 @@
 
 **[Download the latest version](../../releases/latest)**
 
+---
+☕ **[BUY ME A COFFEE](https://buymeacoffee.com/marcelohcoe)**
+
+If you enjoy Vicemon, you can buy me a coffee to support my work. It is optional: the mod is free, always will be, and donating unlocks nothing extra.
+
+---
+
 **Vicemon (beta): find, catch and battle creatures across Leonida.**
 
 Vicemon is a free, original creature game that runs inside GTA VI. Wild creatures roam the map in the shape of the game's own animals. You carry yours in the Lume Jar: aim, throw, and it comes out where the jar lands. Hit an animal and a turn-based battle starts, with the world slowed almost to a stop around you.
@@ -15,7 +22,7 @@ Vicemon is a free, original creature game that runs inside GTA VI. Wild creature
 - **The Lume Jar.** Hold the throw button to see the arc and where the jar will land. The arc turns green and names the creature when you are about to hit one. Attack to call yours back.
 - **Turn-based battles.** Up to four moves per creature, four types (Neon, Storm, Mangrove and Wild), accuracy, boosts, experience and levels.
 - **Catching.** Weaken a wild creature and throw an empty jar. The chance is shown before you try.
-- **Phone app.** A collection with health, stats and moves, and a diary of every creature with where and when to find it.
+- **Phone app.** A collection with health, stats and moves, a diary of every creature, and a guide to the types with their moves, strengths and weaknesses. Once you have met a creature, the diary can mark its nearest region on your map. Settings turn the name, level and health shown over creatures on or off.
 - **Six original creatures** to start: Glimbo, Velumbra, Trovorn, Galerion, Lodrake and Cocorra.
 - **Make your own.** Creatures, moves and spawn regions are plain JSON. Pick an animal that is already in the game, add a picture, set the stats, the moves, the region and how hard it is to catch. The mod reads the file when the game starts.
 - **English and Portuguese**, following the language of your game.
@@ -36,6 +43,18 @@ Bug reports, ideas, translations, creature packs, art and code are all welcome. 
 Vicemon is free and always will be. It is a fan-made mod, not affiliated with or endorsed by Rockstar Games or Take-Two Interactive. All creatures, names, moves, texts and art are original.
 
 **Credits:** VISE and its UI kit (MIT), phone-kit by dazacode (MIT), Roboto (Apache 2.0), animal names from DurtyFree/gta-vi-data-dumps.
+
+| Battle | Choose a move |
+|:---:|:---:|
+| ![Battle](images/battle.jpg) | ![Choose a move](images/battle-menu.jpg) |
+
+| Name, level and health in the world | Aim |
+|:---:|:---:|
+| ![A wild Trovorn](images/tags.jpg) | ![Aim](images/aim.jpg) |
+
+### The app
+
+![Every page of the Vicemon app](images/app.png)
 
 | Collection | Diary |
 |:---:|:---:|

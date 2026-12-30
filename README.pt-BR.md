@@ -4,9 +4,26 @@
 
 [English](README.md) | **Português**
 
+---
+☕ **[ME PAGUE UM CAFÉ](https://buymeacoffee.com/marcelohcoe)**
+
+Se você gosta do Vicemon, pode me pagar um café para apoiar o meu trabalho. É opcional: o mod é grátis, sempre vai ser, e doar não libera nada a mais.
+
+---
+
 Encontre, capture e batalhe com criaturas originais em Leonida. O mod é gratuito e está em beta.
 
 Qualquer ajuda ou colaboração é bem-vinda: erros, ideias, traduções, criaturas, arte e código. Ao relatar um erro, diga o que estava fazendo e anexe o `vise.log`.
+
+| Batalha | Menu da batalha |
+|:---:|:---:|
+| ![Batalha](images/battle.jpg) | ![Menu da batalha](images/battle-menu.jpg) |
+
+| Nome, nível e vida no mundo | Mira |
+|:---:|:---:|
+| ![Um Trovorn selvagem](images/tags.jpg) | ![Mira](images/aim.jpg) |
+
+![Todas as páginas do app Vicemon (prévia da interface)](images/app.png)
 
 ## Instalar
 
@@ -41,7 +58,9 @@ Para atualizar, copie a pasta `scripts` nova por cima, mas mantenha o seu `vicem
 Na tela inicial do celular, aperte para baixo na última fileira: o Vicemon aparece na página seguinte. Para voltar, aperte para cima na primeira fileira. Com o celular aberto, o mesmo comando do frasco (LB/L1 + seta para baixo, ou K) abre o app direto.
 
 - **Coleção:** suas criaturas, com vida, experiência, atributos e golpes. Escolha qual vai no frasco.
-- **Diário:** todas as criaturas dos JSON. As que você já enfrentou mostram onde e quando aparecem.
+- **Diário:** todas as criaturas dos JSON. As que você já enfrentou mostram onde e quando aparecem, e o botão marca no mapa a região mais próxima de você (aperte de novo para tirar).
+- **Tipos:** vantagens, fraquezas e todos os golpes de cada tipo, com força e precisão. Inclui os golpes do seu JSON.
+- **Ajustes:** liga e desliga o nome, o nível e a vida em cima das suas criaturas e das selvagens.
 
 | Ação | Controle | Teclado |
 | --- | --- | --- |

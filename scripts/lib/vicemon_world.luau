@@ -172,6 +172,19 @@ function World.delete_object(h)
     buffer.writestring(b, 0, h, 16)
     pcall(call, "OBJECT::DELETE_OBJECT", "buf->", b)
 end
+function World.pending(): boolean return #unwanted > 0 end
+-- Jars of ours that an earlier run of the script left lying about.
+function World.clear_strays(model: string, x: number, y: number, z: number): number
+    World.step("look for jars left behind")
+    local n = 0
+    for _ = 1, 4 do
+        local ok, h = pcall(call, "OBJECT::GET_CLOSEST_OBJECT_OF_TYPE", "v3,f32,u64,u64,b->h", x, y, z, 60.0, model, "0x0", false)
+        if not ok or not World.exists(h) or yes("ENTITY::IS_ENTITY_ATTACHED", h) then break end
+        World.delete_object(h)
+        n += 1
+    end
+    return n
+end
 function World.solid(h, on: boolean)
     pcall(call, "ENTITY::SET_ENTITY_COLLISION", "h,b,b,b->", h, on, on, false)
 end

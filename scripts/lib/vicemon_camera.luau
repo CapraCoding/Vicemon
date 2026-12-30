@@ -12,7 +12,7 @@ local function aim(p, q): (number, number)
 end
 local function place(): ({ number }, { number })
     local a = at.angle + math.sin(at.t * 0.22) * 0.3
-    return { at.x + math.cos(a) * at.r, at.y + math.sin(a) * at.r, at.z + 1.7 }, { at.x, at.y, at.z + 0.35 }
+    return { at.x + math.cos(a) * at.r, at.y + math.sin(a) * at.r, at.z + at.h }, { at.x, at.y, at.z + 0.35 }
 end
 
 function Camera.stop()
@@ -25,10 +25,10 @@ function Camera.stop()
 end
 
 -- Beside the middle of the two, on the side the angle says.
-function Camera.start(x: number, y: number, z: number, angle: number, r: number)
+function Camera.start(x: number, y: number, z: number, angle: number, r: number, h: number)
     Camera.stop()
     World.step("battle camera")
-    at = { x = x, y = y, z = z, angle = angle, r = r, t = 0 }
+    at = { x = x, y = y, z = z, angle = angle, r = r, h = h, t = 0 }
     local p, q = place()
     local rx, rz = aim(p, q)
     local ok, c = pcall(call, "CAMERA::CREATE_CAMERA_WITH_PARAMS", "u32,v3,v3,f32,b,i32->i32", vise.joaat("DEFAULT_SCRIPTED_CAMERA"),
@@ -41,6 +41,23 @@ function Camera.start(x: number, y: number, z: number, angle: number, r: number)
     cam = c
     pcall(call, "CAMERA::SET_CAM_ACTIVE", "i32,b->", c, true)
     pcall(call, "CAMERA::RENDER_SCRIPT_CAMS", "b,b,i32,b,b,i32->", true, false, 0, true, false, 0)
+end
+
+-- Goes smoothly to another place to look at, and another distance and height.
+function Camera.frame(dt: number, x: number, y: number, z: number, r: number, h: number)
+    if not cam then return end
+    local k = math.min(1, dt * 2.5)
+    at.x += (x - at.x) * k
+    at.y += (y - at.y) * k
+    at.z += (z - at.z) * k
+    at.r += (r - at.r) * k
+    at.h += (h - at.h) * k
+end
+-- where it is, for a light
+function Camera.spot(): (number?, number?, number?)
+    if not cam then return nil, nil, nil end
+    local p = place()
+    return p[1], p[2], p[3]
 end
 
 function Camera.tick(dt: number)

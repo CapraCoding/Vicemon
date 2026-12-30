@@ -8,9 +8,11 @@
 --
 -- host = {
 --   ready(), free() -> boolean  a character is loaded; no battle is running
---   model() -> { team, diary }  what to show (see draw_* below)
+--   model() -> { team, diary, types, set }  what to show (see draw_* below)
 --   tr(key, ...) -> string      a text in the player's language
 --   use(i)                      creature i goes in the jar
+--   mark(id)                    the nearest region of that creature, on or off the map
+--   toggle(key)                 a setting, on or off
 --   log(string), say(key), get(key), set(key, value)
 -- }
 
@@ -44,6 +46,8 @@ local PLAY_ACTIONS = {
 
 local host: any = nil
 local open, tab, pick, card_open = false, 1, 1, false
+local scroll = 0 -- in the moves of a type
+local POWERS = 5 -- of them in sight
 local tile: number? = nil
 local tile_try, tile_tries = 0.0, 0
 local hold_block = 0.0 -- keeps the buttons off the phone just after closing
@@ -337,8 +341,9 @@ local function draw_list(list: { any })
         if not e then break end
         local y, on = 118 + n * 110, i == pick
         if on then Draw.rect(0, y, W, 110, COL.on) else Draw.rect(M + 106, y + 109, W - M - 106, 1, COL.line) end
-        portrait(e, M, y + 12, 86)
-        local x, w = M + 106, W - M * 2 - 122
+        if not e.key then portrait(e, M, y + 12, 86) end
+        local x, w = if e.key then M else M + 106, W - M * 2 - (if e.key then 0 else 122)
+        if e.key then text(host.tr(if e.on then "s_on" else "s_off"), W - M, y + 44, 20, if on then COL.black elseif e.on then COL.ink else COL.soft, { align = "right", face = "bold" }) end
         text(e.name, x, y + 16, fitted(e.name, 24, w - 60), if on then COL.black elseif e.known then COL.ink else COL.soft, { face = "bold", max = w - 60 })
         text(e.line, x, y + 48, 18, if on then COL.dim else COL.soft, { max = w })
         if e.share then bar(x, y + 80, w, e.share) end
@@ -349,6 +354,11 @@ local function draw_list(list: { any })
         local h = ROWS * 110
         Draw.rect(W - 5, 118 + h * (first - 1) / #list, 3, h * ROWS / #list, COL.soft)
     end
+end
+
+local function button(label: string, on: boolean)
+    Draw.rect(M, 634, W - M * 2, 54, if on then COL.on else COL.card)
+    text(label, W / 2, 647, fitted(label, 22, W - 60), if on then COL.black else COL.soft, { align = "center", face = "bold", max = W - 60 })
 end
 
 local function draw_card(e: any)
@@ -368,6 +378,23 @@ local function draw_card(e: any)
             pair(f[1], f[2], y + (i - 1) * 46)
             if f[1] ~= "" and i > 1 then Draw.rect(M, y + (i - 1) * 46 - 12, W - M * 2, 1, COL.line) end
         end
+        if e.powers then
+            y += #e.facts * 46 + 8
+            text(host.tr("a_moves"), M + 4, y, 20, COL.ink, { face = "bold" })
+            text(host.tr("a_power"), W - M - 4, y + 2, 16, COL.soft, { align = "right" })
+            if #e.powers == 0 then text(host.tr("a_no_moves"), M + 4, y + 40, 18, COL.soft, { wrap = W - M * 2 - 8 }) end
+            for n = 1, POWERS do
+                local m = e.powers[scroll + n]
+                if not m then break end
+                local my = y + 34 + (n - 1) * 47
+                Draw.rect(M, my, W - M * 2, 42, COL.card)
+                text(m.name, M + 14, my + 10, 19, COL.ink, { max = 210 })
+                text(tostring(m.accuracy) .. "%", W - M - 12, my + 11, 18, COL.soft, { align = "right" })
+                text(if m.power > 0 then tostring(m.power) else m.effect or "-", W - M - 74, my + 11, if m.power > 0 then 19 else 15, COL.ink, { align = "right", max = 130 })
+            end
+        else
+            button(host.tr(if e.all_map then "a_all_map" elseif e.marked then "a_unmark" else "a_mark"), not e.all_map)
+        end
         return
     end
     for i, s in e.stats do
@@ -382,11 +409,12 @@ local function draw_card(e: any)
         text(m[1], M + 16, my + 12, 20, COL.ink, { max = 280 })
         if m[2] > 0 then text(tostring(m[2]), W - M - 16, my + 10, 21, COL.soft, { align = "right", face = "bold" }) end
     end
-    Draw.rect(M, 612, W - M * 2, 54, if e.active then COL.card else COL.on)
-    text(host.tr(if e.active then "a_in_use" else "a_use"), W / 2, 625, 22, if e.active then COL.soft else COL.black, { align = "center", face = "bold", max = W - 80 })
+    button(host.tr(if e.active then "a_in_use" else "a_use"), not e.active)
 end
 
-local function list_of(m: any): { any } return if tab == 1 then m.team else m.diary end
+local function list_of(m: any): { any } return if tab == 1 then m.team elseif tab == 2 then m.diary elseif tab == 3 then m.types else m.set end
+-- what accept does on an open card
+local function card_acts(e: any): boolean return if tab == 1 then not e.active elseif tab == 2 then not e.all_map else false end
 
 local function draw(m: any)
     Draw.rect(0, 0, W, H, COL.screen)
@@ -396,16 +424,18 @@ local function draw(m: any)
     if card_open and list[pick] then
         draw_card(list[pick])
     else
-        for i, t in { "a_team", "a_diary" } do
-            local tw = (W - M * 2) / 2
+        for i, t in { "a_team", "a_diary", "a_types", "a_set" } do
+            local tw = (W - M * 2) / 4
             local tx = M + (i - 1) * tw
-            text(host.tr(t), tx + tw / 2, 70, 20, if i == tab then COL.ink else COL.soft, { align = "center", face = "bold", max = tw - 6 })
+            text(host.tr(t), tx + tw / 2, 71, fitted(host.tr(t), 19, tw - 8), if i == tab then COL.ink else COL.soft, { align = "center", face = "bold", max = tw - 6 })
             Draw.rect(tx, 104, tw, if i == tab then 3 else 1, if i == tab then COL.ink else COL.line)
         end
         draw_list(list)
     end
-    local can = if card_open then tab == 1 and list[pick] and not list[pick].active else list[pick] and list[pick].known
-    text(if can then host.tr("a_hint", Input.name("accept"), Input.name("back")) else host.tr("a_hint_back", Input.name("back")),
+    local e = list[pick]
+    local can = e and (if card_open then card_acts(e) else e.known)
+    local more = card_open and e and e.powers and #e.powers > POWERS
+    text(if e and e.key then host.tr("a_hint_set", Input.name("accept"), Input.name("back")) elseif more then host.tr("a_scroll", Input.name("down"), Input.name("back")) elseif can then host.tr("a_hint", Input.name("accept"), Input.name("back")) else host.tr("a_hint_back", Input.name("back")),
         W / 2, H - 38, 17, COL.soft, { align = "center", max = W - 40 })
 end
 
@@ -455,20 +485,34 @@ local function buttons(m: any)
     end
     if not (rt and rt.attached) then return end -- not on the phone yet
     local list = list_of(m)
+    if card_open and list[pick] and list[pick].powers then
+        local last = math.max(0, #list[pick].powers - POWERS)
+        if Input.pressed("down") then scroll += 1 end
+        if Input.pressed("up") then scroll -= 1 end
+        scroll = math.clamp(scroll, 0, last)
+        return
+    end
     if Input.pressed("down") and #list > 0 then pick = pick % #list + 1 end
     if Input.pressed("up") and #list > 0 then pick = (pick - 2) % #list + 1 end
-    if not card_open and (Input.pressed("right") or Input.pressed("tab_right") or Input.pressed("left") or Input.pressed("tab_left")) then
-        tab, pick = 3 - tab, 1
+    local by = if Input.pressed("right") or Input.pressed("tab_right") then 1 elseif Input.pressed("left") or Input.pressed("tab_left") then -1 else 0
+    if not card_open and by ~= 0 then
+        tab, pick = (tab - 1 + by) % 4 + 1, 1
         return
     end
     -- in the diary, a card only for the ones already met
     if card_open and not (list[pick] and list[pick].known) then card_open = false end
     if not Input.pressed("accept") or not list[pick] then return end
-    if not card_open then
-        card_open = list[pick].known
-    elseif tab == 1 and not list[pick].active then
+    if list[pick].key then
+        host.toggle(list[pick].key)
+    elseif not card_open then
+        card_open, scroll = list[pick].known, 0
+    elseif not card_acts(list[pick]) then
+        return
+    elseif tab == 1 then
         host.use(pick)
         card_open = false
+    else
+        host.mark(list[pick].id)
     end
 end
 

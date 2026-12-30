@@ -138,10 +138,8 @@ function Data.model(c): string?
     return c.good or nil
 end
 
--- Which creature an animal of the game is: its own model, else the longest name start in "matches".
 local names: { [string]: string }? = nil
-function Data.of_model(h: string): any
-    for _, c in Data.creatures do if table.find(c.models, h) then return c end end
+local function animal_name(h: string): string?
     if not names then
         names = {}
         for _, n in ANIMALS do
@@ -149,7 +147,23 @@ function Data.of_model(h: string): any
             if k then (names :: any)[k] = n end
         end
     end
-    local name, best, long = (names :: any)[h], nil, 0
+    return (names :: any)[h]
+end
+-- Animals so small that a battle needs the camera close.
+local SMALL = { "cra_", "crc_", "crr_iguana", "crr_snake", "crr_tur", "crr_tort", "crm_rat", "crm_mouse", "crm_squirrel", "crm_rabbit", "crm_bat", "crm_cat_",
+    "crm_opossum", "crm_skunk", "crm_armadillo", "crm_muskrat", "crm_nutria", "crm_raccoon", "crm_otter", "crb_" }
+local BIG_BIRDS = { "crb_dodo", "crb_flamingo", "crb_crane", "crb_heron", "crb_stork", "crb_pelican", "crb_swan", "crb_turkey", "crb_peafowl" }
+function Data.small(h: string): boolean
+    local n = animal_name(string.lower(h)) or ""
+    for _, p in BIG_BIRDS do if string.sub(n, 1, #p) == p then return false end end
+    for _, p in SMALL do if string.sub(n, 1, #p) == p then return true end end
+    return false
+end
+
+-- Which creature an animal of the game is: its own model, else the longest name start in "matches".
+function Data.of_model(h: string): any
+    for _, c in Data.creatures do if table.find(c.models, h) then return c end end
+    local name, best, long = animal_name(h), nil, 0
     if not name then return nil end
     for _, c in Data.creatures do
         for _, m in c.matches do

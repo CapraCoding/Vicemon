@@ -1,10 +1,10 @@
 --!nonstrict
--- Vicemon v0.2.1 - light creatures of Leonida: find, throw, battle, keep
+-- Vicemon v0.2.2 - light creatures of Leonida: find, throw, battle, keep
 -- Requires: VISE with vise-luau.asi, game build 1.0.2.1
 -- Creatures, moves, regions and settings come from the JSON files in scripts\.data
 -- (vicemon_base.json and vicemon_custom.json), read when the game starts.
 -- An original game with original creatures. Nothing here touches story progress.
-local VERSION = "0.2.1"
+local VERSION = "0.2.2"
 local NpcDirector = require("npc_director")
 local WorldNav = require("world_nav")
 local World = require("vicemon_world")
@@ -41,6 +41,8 @@ local wild: { any } = {}      -- made by us: { ped, c, model, level, blip }
 local battle: any = nil
 local next_wild, making, spawning = 5.0, false, 0
 local quiet_until = 0.0
+local jar_out = false
+local info = { tags_mine = true, tags_wild = true } -- name, level and health over the creatures, from the app
 local aiming = false          -- the throw button is held: the arc shows
 local met: { [string]: boolean } = {} -- creatures seen in a battle, for the diary
 
@@ -70,6 +72,10 @@ local function read_save()
     end
     local oka, a = pcall(vise.storage.get, "active")
     if oka and type(a) == "number" then active = a end
+    for k in info do
+        local oki, v = pcall(vise.storage.get, k)
+        if oki and v == false then info[k] = false end
+    end
     local okm, s = pcall(vise.storage.get, "met")
     if okm and type(s) == "table" then for k, v in s do if type(k) == "string" and v == true then met[k] = true end end end
     for _, m in team do met[m.id] = true end
@@ -157,6 +163,10 @@ local function tick_jar(me, x: number, y: number, z: number)
         if not jar_model or clock < (quiet_until or 0) then return end
         local req = World.object(jar_model, x, y, z + 1.2)
         jar = { req = req, at = clock, none = req == nil }
+        if req and not jar_out then
+            jar_out = true -- if the script stops before the jar is gone, the next run looks for it
+            pcall(vise.storage.set, "jar_out", true)
+        end
     end
     if jar.req then
         local state, h = World.object_ready(jar.req)
@@ -482,7 +492,7 @@ local function tick_wild(x: number, y: number, z: number)
         making = false
         if not ped then log("wild " .. c.id .. " not made: " .. tostring(err)) return end
         pcall(call, "TASK::TASK_WANDER_IN_AREA", "h,v3,f32,f32,f32,b->", ped, spot.x, spot.y, spot.z, 14.0, 3.0, 6.0, false)
-        local w = { ped = ped, c = c, model = model, level = level }
+        local w = { ped = ped, c = c, model = model, level = level, m = Data.new(c, model :: string, level) }
         w.blip = blips:add_entity_blip(ped, { color = WorldNav.COLORS.YELLOW, scale = 0.7 })
         table.insert(wild, w)
         log(string.format("wild %s, level %d", c.id, level))
@@ -541,12 +551,22 @@ local function end_battle()
     save()
 end
 
+-- Where the camera looks and from how far: close, and nearer the small one, when one of the two is small.
+local function framing(b): (number, number, number, number, number)
+    local m, f = Data.small(b.mine.m.model), Data.small(b.foe.m.model)
+    local k = if m == f then 0.5 elseif m then 0.42 else 0.58
+    local near = m or f
+    return b.mine.x + (b.foe.x - b.mine.x) * k, b.mine.y + (b.foe.y - b.mine.y) * k, b.mine.z + (b.foe.z - b.mine.z) * k,
+        if near then 3.4 else 4.8, if near then 1.35 else 1.7
+end
+
 function start_battle(w)
     local me = World.player()
     if not me or not out then return end
     w.m = w.m or Data.new(w.c, w.model, w.level)
-    local b = { w = w, mine = side(out.ped, out.m), foe = side(w.ped, w.m), t = 0, queue = {}, pick = 1, menu = "main", turn = nil, used = { [out.m] = true } }
+    local b = { w = w, mine = side(out.ped, out.m), foe = side(w.ped, w.m), t = 0, queue = {}, pick = 1, menu = "main", turn = nil, last = {}, used = { [out.m] = true } }
     battle = b
+    drop_jar() -- a new one may have been on its way to the hand
     met[w.c.id] = true
     App.close()
     Hud.reset()
@@ -558,10 +578,10 @@ function start_battle(w)
     World.freeze(me, true)
     World.invincible(me, true)
     World.time(0.05)
-    local mx, my, mz = (b.mine.x + b.foe.x) / 2, (b.mine.y + b.foe.y) / 2, (b.mine.z + b.foe.z) / 2
+    local mx, my, mz, r, h = framing(b)
     -- your creature on the left of the picture
     local line = math.atan2(b.foe.y - b.mine.y, b.foe.x - b.mine.x)
-    Camera.start(mx, my, mz, line - math.pi / 2, 5.2)
+    Camera.start(mx, my, mz, line - math.pi / 2, r, h)
     Input.settle()
     show(b, tr("met", cname(w.c.id), w.m.level), 1.8)
 end
@@ -696,6 +716,11 @@ local function capture(b)
     end)
     b.queue[#b.queue].jar = true
 end
+-- The menu opens on the move this creature used last in this battle; it still has to be confirmed.
+local function first_pick(b): number
+    for i, m in Data.known(b.mine.m) do if m.id == b.last[b.mine.m] then return i end end
+    return 1
+end
 -- Another one takes the place: same spot, new animal.
 local function swap(b, i: number)
     local m, old = team[i], b.mine
@@ -720,6 +745,7 @@ local function swap(b, i: number)
         World.invincible(ped, true)
         World.freeze(ped, true)
         b.mine = { ped = ped, m = m, atk = 1, def = 1, x = old.x, y = old.y, z = old.z }
+        b.pick = first_pick(b)
         if not b.forced then foe_acts(b) end
         b.forced = false
     end
@@ -749,6 +775,7 @@ local function menu_rows(b): { any }
 end
 local function choose(b, r)
     if r.act == "move" then
+        b.last[b.mine.m] = r.move.id
         fight(b, r.move)
     elseif r.act == "capture" then
         capture(b)
@@ -767,7 +794,7 @@ local function choose(b, r)
             foe_acts(b)
         end
     end
-    b.menu, b.pick = "main", 1
+    b.menu, b.pick = "main", first_pick(b)
 end
 
 local function face_of(s, owner: string): any
@@ -792,7 +819,13 @@ local function tick_battle(dt: number)
         World.time(0.05) -- the weapon wheel and the phone set it too
     end
     World.block(true)
+    Camera.frame(dt, framing(b))
     Camera.tick(dt)
+    local hour = World.hour()
+    if hour >= 18 or hour < 7 then
+        local x, y, z = Camera.spot()
+        if x then World.light((x + b.mine.x + b.foe.x) / 3, (y :: number + b.mine.y + b.foe.y) / 3, z :: number + 1, { 255, 240, 220 }, 9, 7) end
+    end
     for _, s in { b.mine, b.foe } do
         for _, k in { "lunge", "show_off", "hurt" } do
             if s[k] then
@@ -808,6 +841,11 @@ local function tick_battle(dt: number)
     for _, s in { b.mine, b.foe } do
         local c = s.glow or Data.by_id[s.m.id].color
         World.light(s.x, s.y, s.z + 0.8, c, 4, if s.glow then 14 else 5)
+    end
+    local tags = {}
+    for _, s in { b.mine, b.foe } do
+        local u, v = World.on_screen(s.x, s.y, s.z + (if Data.small(s.m.model) then 0.3 else 0.9))
+        if u and not (b.waiting and s == b.mine) then table.insert(tags, { at = { u, v }, name = cname(s.m.id), color = Data.by_id[s.m.id].color }) end
     end
 
     local item, rows = b.queue[1], nil
@@ -841,7 +879,7 @@ local function tick_battle(dt: number)
             Input.poll(dt)
             if Input.pressed("down") then b.pick = b.pick % #rows + 1 end
             if Input.pressed("up") then b.pick = (b.pick - 2) % #rows + 1 end
-            if Input.pressed("back") and b.menu == "swap" and not b.forced then b.menu, b.pick, rows = "main", 1, menu_rows(b) end
+            if Input.pressed("back") and b.menu == "swap" and not b.forced then b.menu, b.pick = "main", first_pick(b) rows = menu_rows(b) end
             if Input.pressed("accept") and rows[b.pick] then
                 choose(b, rows[b.pick])
                 rows = nil
@@ -859,7 +897,7 @@ local function tick_battle(dt: number)
     Hud.battle(dt, {
         mine = face_of(b.mine, "you"), foe = face_of(b.foe, "wild"),
         message = if item then item.text else "", title = string.upper(if b.menu == "swap" then tr("m_swap") else cname(b.mine.m.id)),
-        rows = rows, pick = b.pick - b.first + 1, jar = if item and item.jar then item.at or 0 else nil,
+        tags = tags, rows = rows, pick = b.pick - b.first + 1, jar = if item and item.jar then item.at or 0 else nil,
     })
 end
 
@@ -868,6 +906,94 @@ end
 ---------------------------------------------------------------------------
 local function pretty(id: string): string
     return (string.gsub(string.gsub(id, "_", " "), "(%a)(%w*)", function(a, b) return string.upper(a) .. b end))
+end
+local function region_name(r: string): string
+    local g = Data.regions[r]
+    return if r == "any" then tr("a_any") elseif g and g.name then Data.text(g.name, LANG) else pretty(r)
+end
+
+-- The region marked on the map: a circle, and your own waypoint inside it.
+local zone = WorldNav.BlipTracker.new()
+local mark: any = nil -- { id, g, r, x, y }
+local function unmark()
+    local k = mark
+    mark = nil
+    zone:cleanup()
+    if not k then return end
+    local ok, on = pcall(call, "MAP::IS_WAYPOINT_ACTIVE", "->b")
+    if not ok or on ~= true then return end
+    -- a waypoint you moved elsewhere is yours
+    local okc, x, y = pcall(call, "MAP::_GET_WAYPOINT_COORDS", "->v3")
+    if okc and type(x) == "number" and World.dist2d(x, y, k.x, k.y) < 8 then pcall(call, "MAP::SET_WAYPOINT_OFF", "->") end
+end
+local function far(m: number): string
+    if m < 1000 then return math.floor(m / 10 + 0.5) * 10 .. " m" end
+    local s = string.format("%.1f km", m / 1000)
+    return if LANG == "pt" then (string.gsub(s, "%.", ",")) else s
+end
+local function mark_region(id: string)
+    local c, me = Data.by_id[id], World.player()
+    local x, y, z = nil, nil, nil
+    if me then x, y, z = World.coords(me) end
+    if not c or not x or table.find(c.spawn.regions, "any") then return end
+    if mark and mark.id == id then
+        unmark()
+        say(tr("mark_off"), 2500)
+        return
+    end
+    local best, r, gap = nil, nil, math.huge
+    for _, name in c.spawn.regions do
+        local g = Data.regions[name]
+        if g then
+            local d = World.dist2d(x, y, g.x, g.y) - g.radius
+            if d < gap then best, r, gap = g, name, d end
+        end
+    end
+    if not best then return end
+    local note = if c.spawn.time == "night" then " " .. tr("marked_night") elseif c.spawn.time == "day" then " " .. tr("marked_day") else ""
+    if gap <= 0 then
+        say(tr("mark_here", cname(id), region_name(r)) .. note, 5000)
+        return
+    end
+    unmark()
+    -- halfway between the middle of the region and its near edge
+    local d = World.dist2d(x, y, best.x, best.y)
+    local px, py = best.x + (x - best.x) / d * best.radius * 0.5, best.y + (y - best.y) / d * best.radius * 0.5
+    step("mark a region")
+    zone:add_radius_blip(best.x, best.y, z, best.radius, { color = WorldNav.COLORS.YELLOW })
+    pcall(call, "HUD::_SET_NEW_WAYPOINT_AT_COORD", "f32,f32,f32,i32->", px, py, 0.0, 0)
+    mark = { id = id, g = best, r = r, x = px, y = py }
+    say(tr("marked", cname(id), region_name(r), far(gap)) .. note, 6000)
+end
+local function tick_mark(x: number, y: number)
+    zone:tick()
+    if mark and World.dist2d(x, y, mark.g.x, mark.g.y) < mark.g.radius * 0.95 then
+        local k = mark
+        unmark()
+        say(tr("mark_there", region_name(k.r), cname(k.id)), 5000)
+    end
+end
+
+-- One entry per type, with every move of it, yours from the JSON too.
+local function types_model(): { any }
+    local list = {}
+    for _, t in { "neon", "mangrove", "storm", "wild" } do
+        local moves, beats, loses = {}, Data.BEATS[t], nil
+        for a, b in Data.BEATS do if b == t then loses = a end end
+        for _, m in Data.moves do
+            if m.type == t then
+                table.insert(moves, { name = Data.text(m.name, LANG), power = m.power, accuracy = m.accuracy,
+                    effect = if m.effect then tr("a_fx_" .. m.effect, math.floor(m.amount)) else nil })
+            end
+        end
+        table.sort(moves, function(a, b) return if a.power ~= b.power then a.power > b.power else a.name < b.name end)
+        local strong, weak = if beats then type_name(beats) else tr("a_nothing"), if loses then type_name(loses) else tr("a_nothing")
+        table.insert(list, {
+            known = true, name = type_name(t), line = tr("a_strong") .. ": " .. strong, color = Data.TYPES[t], powers = moves, note = tr("a_same"),
+            facts = { { tr("a_strong"), if beats then tr("a_deal", strong) else strong }, { tr("a_weak"), if loses then tr("a_take", weak) else weak } },
+        })
+    end
+    return list
 end
 local function app_model(): any
     local list, diary, have = {}, {}, {}
@@ -888,12 +1014,12 @@ local function app_model(): any
     for _, c in Data.creatures do
         local places = {}
         for _, r in c.spawn.regions do
-            local g = Data.regions[r]
-            if r == "any" then table.insert(places, tr("a_any")) elseif g then table.insert(places, if g.name then Data.text(g.name, LANG) else pretty(r)) end
+            if r == "any" or Data.regions[r] then table.insert(places, region_name(r)) end
         end
         local where, d, n = table.concat(places, ", "), c.capture_difficulty, have[c.id] or 0
         local known = met[c.id] == true or n > 0
         table.insert(diary, {
+            id = c.id, all_map = table.find(c.spawn.regions, "any") ~= nil or #places == 0, marked = mark ~= nil and mark.id == c.id,
             known = known, name = if known then cname(c.id) else "???", line = if known then where else tr("a_unseen"), image = c.image, color = c.color, kept = n > 0,
             note = if c.description then Data.text(c.description, LANG) else "",
             facts = {
@@ -904,7 +1030,11 @@ local function app_model(): any
             },
         })
     end
-    return { team = list, diary = diary }
+    local set = {}
+    for _, k in { "mine", "wild" } do
+        table.insert(set, { known = true, key = "tags_" .. k, on = info["tags_" .. k], name = tr("s_" .. k), line = tr("s_note") })
+    end
+    return { team = list, diary = diary, types = types_model(), set = set }
 end
 App.setup({
     ready = function() return loaded end,
@@ -917,6 +1047,11 @@ App.setup({
         active = e.i
         save()
     end,
+    mark = mark_region,
+    toggle = function(k: string)
+        info[k] = not info[k]
+        pcall(vise.storage.set, k, info[k])
+    end,
     say = function(k: string) say(tr(k), 4000) end,
     get = function(k: string) local ok, v = pcall(vise.storage.get, k) return if ok then v else nil end,
     set = function(k: string, v: any) pcall(vise.storage.set, k, v) end,
@@ -926,6 +1061,26 @@ App.setup({
 -- Every tick
 ---------------------------------------------------------------------------
 local rest_at = 0.0
+-- Yours and the closest wild ones, when they are in sight and the settings say so.
+local function tags_around(x: number, y: number, z: number): { any }
+    local list, seen = {}, {}
+    if info.tags_mine and out then table.insert(list, { ped = out.ped, m = out.m }) end
+    if info.tags_wild then for _, w in wild do table.insert(list, { ped = w.ped, m = w.m }) end end
+    for _, e in list do
+        local ex, ey, ez = nil, nil, nil
+        if World.exists(e.ped) then ex, ey, ez = World.coords(e.ped) end
+        local d = if ex then World.dist3d(x, y, z, ex, ey, ez) else 99
+        if d < 35 then
+            local u, v = World.on_screen(ex, ey, ez + (if Data.small(e.m.model) then 0.4 else 1.1))
+            if u then
+                table.insert(seen, { d = d, at = { u, v }, name = cname(e.m.id), level = tr("level_short", e.m.level), share = e.m.hp / Data.max_hp(e.m), near = d < 14 })
+            end
+        end
+    end
+    table.sort(seen, function(a, b) return a.d < b.d end)
+    while #seen > 4 do table.remove(seen) end
+    return seen
+end
 local function tick(dt: number)
     if not loaded then
         load_wait += dt
@@ -945,6 +1100,13 @@ local function tick(dt: number)
             if h and World.has_model(h) then jar_model = h log("jar model: " .. n) break end
         end
         for _, c in Data.creatures do Data.model(c) end
+        local okj, left = pcall(vise.storage.get, "jar_out")
+        if jar_model and not (okj and left == false) then
+            local mx, my, mz = World.coords(World.player())
+            local n = if mx then World.clear_strays(jar_model, mx, my :: number, mz :: number) else 0
+            if n > 0 then log("jars left behind and taken away: " .. n) end
+        end
+        pcall(vise.storage.set, "jar_out", false)
         local any = false
         for i in team do any = any or usable(i) end
         local first = Data.by_id[Data.settings.starter] or Data.creatures[1]
@@ -968,6 +1130,7 @@ local function tick(dt: number)
     local x, y, z = World.coords(me)
     if not x then return end
     tick_wild(x, y, z :: number)
+    tick_mark(x, y)
     if beam then tick_beam(dt, x, y, z :: number) end
     if flying then tick_flight(dt) if battle then return end end
     if clock > rest_at then
@@ -987,6 +1150,7 @@ local function tick(dt: number)
         if held then put_away() end
         if go.select and phone_open() then App.shortcut() end
         if out and (World.dead(me) or in_mission()) then call_back(true) end
+        if not World.dead(me) and not phone_open() and not in_mission() then Hud.hand(dt, nil, tags_around(x, y, z :: number)) end
         return
     end
     if go.select and usable(active) then
@@ -998,7 +1162,11 @@ local function tick(dt: number)
             World.hands_free(me)
         end
     end
-    if not held then return end
+    local tags = tags_around(x, y, z :: number)
+    if not held then
+        Hud.hand(dt, nil, tags)
+        return
+    end
     World.block(false)
     if clock > (was.hands_at :: any or 0) then
         (was :: any).hands_at = clock + 1
@@ -1018,13 +1186,14 @@ local function tick(dt: number)
                 say(tr("weak", cname(team[active].id)), 2500)
             else
                 throw(me, x, y, z :: number)
+                Hud.hand(dt, nil, tags)
                 return
             end
         end
     end
     local seeing = not out and not flying and spawning == 0 and (aiming or go.sight)
     if seeing then turn_to_aim(me, x, y, dt) end
-    if not flying and not out then tick_jar(me, x, y, z :: number) end
+    if not flying and not out and spawning == 0 then tick_jar(me, x, y, z :: number) end
     local m = team[active]
     local c = Data.by_id[m.id]
     local ispad = pad("X") or Input.device() == "pad"
@@ -1034,7 +1203,7 @@ local function tick(dt: number)
         arc = if seeing then foresee(me, x, y, z :: number) else nil,
         hint1 = if out then (if ispad then "RT / R2: " else "LMB: ") .. tr("back") else (if ispad then "X / [] : " else "X: ") .. tr("throw"),
         hint2 = if out then "" else "< >  " .. tr("change") .. "  " .. active .. "/" .. #team,
-    })
+    }, tags)
 end
 
 local function reset_all()
@@ -1067,9 +1236,14 @@ pcall(function()
         save()
         if reason == "shutdown" then
             pcall(App.shutdown)
+            pcall(vise.storage.set, "jar_out", false)
         else
             pcall(App.unload)
+            pcall(unmark)
             pcall(reset_all)
+            pcall(World.sweep)
+            -- one still being made can't be taken away yet: the next run does it
+            if not World.pending() then pcall(vise.storage.set, "jar_out", false) end
         end
     end)
 end)
