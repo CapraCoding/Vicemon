@@ -1,0 +1,36 @@
+{
+  "settings": [
+    {"id": "main", "language": "auto", "starter": "glimbo", "starter_level": 5, "key": "K", "pad": ["LB", "DPAD_DOWN"], "wild_near": 3, "spawn_seconds": 20}
+  ],
+  "moves": [
+    {"id": "scuffle", "name": {"en": "Scuffle", "pt": "Esbarrão"}, "type": "wild", "power": 38, "accuracy": 100},
+    {"id": "hard_charge", "name": {"en": "Hard Charge", "pt": "Investida Bruta"}, "type": "wild", "power": 62, "accuracy": 88},
+    {"id": "glow_jab", "name": {"en": "Glow Jab", "pt": "Golpe de Brilho"}, "type": "neon", "power": 45, "accuracy": 97},
+    {"id": "sign_overload", "name": {"en": "Sign Overload", "pt": "Letreiro em Curto"}, "type": "neon", "power": 72, "accuracy": 82},
+    {"id": "static_snap", "name": {"en": "Static Snap", "pt": "Estalo Elétrico"}, "type": "storm", "power": 45, "accuracy": 97},
+    {"id": "squall_dive", "name": {"en": "Squall Dive", "pt": "Rasante de Temporal"}, "type": "storm", "power": 72, "accuracy": 82},
+    {"id": "silt_spray", "name": {"en": "Silt Spray", "pt": "Jato de Lodo"}, "type": "mangrove", "power": 45, "accuracy": 97},
+    {"id": "root_crush", "name": {"en": "Root Crush", "pt": "Aperto de Raiz"}, "type": "mangrove", "power": 72, "accuracy": 82},
+    {"id": "dim_stare", "name": {"en": "Dim Stare", "pt": "Olhar Apagado"}, "type": "neon", "power": 0, "accuracy": 95, "effect": "attack_down", "amount": 22},
+    {"id": "thunder_strut", "name": {"en": "Thunder Strut", "pt": "Pose de Trovão"}, "type": "storm", "power": 0, "accuracy": 100, "effect": "attack_up", "amount": 28},
+    {"id": "husk_up", "name": {"en": "Husk Up", "pt": "Casca Fechada"}, "type": "mangrove", "power": 0, "accuracy": 100, "effect": "defense_up", "amount": 30},
+    {"id": "sun_nap", "name": {"en": "Sun Nap", "pt": "Soneca no Sol"}, "type": "wild", "power": 0, "accuracy": 100, "effect": "heal", "amount": 35}
+  ],
+  "regions": [
+    {"id": "vice_city", "x": -500, "y": 300, "radius": 2600},
+    {"id": "keys", "x": -2000, "y": -5700, "radius": 2200},
+    {"id": "south_coast", "x": -3000, "y": -3300, "radius": 1300},
+    {"id": "grassrivers", "x": -4700, "y": -3400, "radius": 1600},
+    {"id": "port_gellhorn", "x": -6500, "y": 3500, "radius": 2000},
+    {"id": "west_coast", "x": -6800, "y": 300, "radius": 1700},
+    {"id": "kalaga", "x": -2900, "y": 5900, "radius": 2600}
+  ],
+  "creatures": [
+    {"id": "glimbo", "name": "Glimbo", "description": {"en": "Collects dead light bulbs and brings them back to life.", "pt": "Junta lâmpadas queimadas e faz todas acenderem de novo."}, "model": ["crm_raccoon_northern_m_00"], "matches": ["crm_", "crm_raccoon_"], "image": "glimbo.png", "type": "neon", "color": [255, 120, 190], "hp": 62, "attack": 50, "defense": 48, "speed": 58, "capture_difficulty": 3, "moves": [{"level": 1, "move": "scuffle"}, {"level": 3, "move": "glow_jab"}, {"level": 6, "move": "dim_stare"}, {"level": 10, "move": "sign_overload"}], "spawn": {"regions": ["vice_city", "west_coast", "port_gellhorn"], "time": "any", "chance": 30, "level_min": 2, "level_max": 6}},
+    {"id": "velumbra", "name": "Velumbra", "description": {"en": "Walks only where the street light ends.", "pt": "Só anda onde a luz do poste acaba."}, "model": ["crm_cat_shorthairamerican_m_00", "crm_cat_feral_m_00"], "matches": ["crm_cat_", "crm_bobcat_", "crm_panther_", "crm_tiger_", "crm_fox_", "crm_coyote_"], "image": "velumbra.png", "type": "neon", "color": [170, 110, 255], "hp": 52, "attack": 64, "defense": 40, "speed": 78, "capture_difficulty": 5, "moves": [{"level": 1, "move": "glow_jab"}, {"level": 4, "move": "dim_stare"}, {"level": 7, "move": "hard_charge"}, {"level": 11, "move": "sign_overload"}], "spawn": {"regions": ["vice_city", "keys", "south_coast"], "time": "night", "chance": 22, "level_min": 3, "level_max": 8}},
+    {"id": "trovorn", "name": "Trovorn", "description": {"en": "Its mane crackles an hour before the rain.", "pt": "A crina dele estala uma hora antes da chuva."}, "model": ["crm_boar_wild_m_00"], "matches": ["crm_dog_", "crm_boar_", "crm_bear_", "crm_deer_", "crm_cattle_", "crm_horse_", "crm_pig_", "crm_goat_", "crm_sheep_"], "image": "trovorn.png", "type": "storm", "color": [110, 170, 255], "hp": 78, "attack": 60, "defense": 58, "speed": 38, "capture_difficulty": 6, "moves": [{"level": 1, "move": "scuffle"}, {"level": 3, "move": "static_snap"}, {"level": 7, "move": "hard_charge"}, {"level": 12, "move": "squall_dive"}], "spawn": {"regions": ["kalaga", "grassrivers", "port_gellhorn"], "time": "any", "chance": 16, "level_min": 4, "level_max": 9}},
+    {"id": "galerion", "name": "Galerion", "description": {"en": "Crows at lightning and always gets an answer.", "pt": "Canta para o raio e sempre recebe resposta."}, "model": ["crb_chicken_cubalaya_m_00", "crb_chicken_leghorn_m_00"], "matches": ["crb_"], "image": "galerion.png", "type": "storm", "color": [255, 196, 84], "hp": 48, "attack": 58, "defense": 42, "speed": 72, "capture_difficulty": 4, "moves": [{"level": 1, "move": "static_snap"}, {"level": 5, "move": "thunder_strut"}, {"level": 9, "move": "squall_dive"}], "spawn": {"regions": ["any"], "time": "day", "chance": 24, "level_min": 2, "level_max": 7}},
+    {"id": "lodrake", "name": "Lodrake", "description": {"en": "Wears a sunken rowing boat as a hat and is still looking for the other oar.", "pt": "Usa um barco afundado como chapéu e ainda procura o outro remo."}, "model": ["crr_alligator_american_m_00"], "matches": ["crr_alligator_", "crr_crocodile_", "crr_caiman_", "crr_monitor_", "crr_snake_"], "image": "lodrake.png", "type": "mangrove", "color": [70, 205, 130], "hp": 92, "attack": 66, "defense": 66, "speed": 24, "capture_difficulty": 8, "moves": [{"level": 1, "move": "silt_spray"}, {"level": 5, "move": "husk_up"}, {"level": 8, "move": "hard_charge"}, {"level": 12, "move": "root_crush"}], "spawn": {"regions": ["grassrivers", "keys"], "time": "any", "chance": 9, "level_min": 6, "level_max": 12}},
+    {"id": "cocorra", "name": "Cocorra", "description": {"en": "Naps inside a coconut husk that is not its own.", "pt": "Cochila dentro de uma casca de coco que não é dele."}, "model": ["crr_iguana_green_m_00"], "matches": ["crr_", "cra_", "crc_"], "image": "cocorra.png", "type": "mangrove", "color": [190, 220, 90], "hp": 66, "attack": 44, "defense": 64, "speed": 40, "capture_difficulty": 2, "moves": [{"level": 1, "move": "scuffle"}, {"level": 2, "move": "silt_spray"}, {"level": 5, "move": "husk_up"}, {"level": 8, "move": "sun_nap"}, {"level": 11, "move": "root_crush"}], "spawn": {"regions": ["keys", "south_coast", "vice_city", "west_coast"], "time": "day", "chance": 28, "level_min": 2, "level_max": 6}}
+  ]
+}

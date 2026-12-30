@@ -1,0 +1,26 @@
+return {
+    en = {
+        a_team = "Collection", a_diary = "Diary", a_none = "Nothing here yet.", a_use = "Put in the jar", a_in_use = "In the jar now", a_hint = "%s: choose   %s: back", a_hint_back = "%s: back", a_none_phone = "The Vicemon app can't be shown on this phone now.",
+        a_unseen = "Not met yet", a_where = "Where", a_when = "When", a_hard = "To catch", a_kept = "You have", a_attack = "Attack", a_defense = "Defense", a_speed = "Speed", a_any = "Everywhere", a_day = "By day", a_night = "By night", a_always = "Any hour",
+        a_easy = "Easy", a_medium = "Medium", a_hard3 = "Hard", a_hard4 = "Very hard", a_beats = "Strong against",
+        jar = "Lume Jar", ready = "Lume Jar in hand", away = "Lume Jar put away", throw = "hold to aim, let go to throw", back = "call back", change = "change", empty = "No creature can fight. They rest and recover with time.",
+        out = "%s is out", returned = "%s came back to the jar", met = "A wild %s, level %d!", go = "%s, it's your turn!", weak = "%s is too tired to fight",
+        uses = "%s uses %s", miss = "It missed!", strong = "It hits hard!", soft = "It barely hurts.", healed = "%s feels better", up = "%s gets stronger", down = "%s gets weaker",
+        m_capture = "Throw empty jar", m_swap = "Change creature", m_run = "Run away", chance = "%d%%", tries = "The light swirls in the jar...", caught = "%s is in your collection!", broke = "%s slipped out of the jar!", full = "Your collection is full",
+        won = "%s is worn out. You won!", lost = "%s is worn out.", all_lost = "Everyone is worn out. The wild one leaves.", xp = "+%d experience", level = "%s reached level %d!", evolved = "%s changed into %s!",
+        ran = "You got away", no_run = "It won't let you leave!", level_short = "LV %d", you = "YOURS", wild = "WILD", json = "Vicemon: %d problem(s) in the JSON files. See vise.log.", pos = "x = %d, y = %d", gone = "The wild one is gone",
+        neon = "Neon", storm = "Storm", mangrove = "Mangrove", wildtype = "Wild",
+    },
+    pt = {
+        a_team = "Coleção", a_diary = "Diário", a_none = "Nada por aqui ainda.", a_use = "Colocar no frasco", a_in_use = "Já está no frasco", a_hint = "%s: escolher   %s: voltar", a_hint_back = "%s: voltar", a_none_phone = "Não deu para mostrar o app do Vicemon neste celular agora.",
+        a_unseen = "Ainda não encontrada", a_where = "Onde", a_when = "Quando", a_hard = "Captura", a_kept = "Você tem", a_attack = "Ataque", a_defense = "Defesa", a_speed = "Velocidade", a_any = "Mapa todo", a_day = "De dia", a_night = "De noite", a_always = "Qualquer hora",
+        a_easy = "Fácil", a_medium = "Média", a_hard3 = "Difícil", a_hard4 = "Muito difícil", a_beats = "Forte contra",
+        jar = "Frasco Lume", ready = "Frasco Lume na mão", away = "Frasco Lume guardado", throw = "segure para mirar, solte para arremessar", back = "chamar de volta", change = "trocar", empty = "Ninguém consegue lutar. Eles descansam e se recuperam com o tempo.",
+        out = "%s está solto", returned = "%s voltou para o frasco", met = "%s selvagem, nível %d!", go = "%s, é a sua vez!", weak = "%s está sem forças para lutar",
+        uses = "%s usa %s", miss = "Errou!", strong = "Acertou em cheio!", soft = "Quase não doeu.", healed = "%s se recuperou um pouco", up = "%s ficou mais forte", down = "%s ficou mais fraco",
+        m_capture = "Jogar frasco vazio", m_swap = "Trocar criatura", m_run = "Fugir", chance = "%d%%", tries = "A luz gira dentro do frasco...", caught = "%s entrou na sua coleção!", broke = "%s escapou do frasco!", full = "Sua coleção está cheia",
+        won = "%s cansou. Você venceu!", lost = "%s cansou.", all_lost = "Todos cansaram. O selvagem vai embora.", xp = "+%d de experiência", level = "%s chegou ao nível %d!", evolved = "%s virou %s!",
+        ran = "Você escapou", no_run = "Não deu para fugir!", level_short = "NV %d", you = "SEU", wild = "SELVAGEM", json = "Vicemon: %d problema(s) nos arquivos JSON. Veja o vise.log.", pos = "x = %d, y = %d", gone = "O selvagem sumiu",
+        neon = "Neon", storm = "Tempestade", mangrove = "Mangue", wildtype = "Selvagem",
+    },
+}
